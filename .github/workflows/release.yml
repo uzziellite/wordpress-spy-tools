@@ -1,0 +1,91 @@
+name: Release
+
+# Push a tag like v2.0.0 to build standalone executables for every platform and publish
+# them on a GitHub release. "Run workflow" (manual) builds them as downloadable
+# workflow artifacts without creating a release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e '.[dev]'
+      - run: ruff check src tests packaging
+      - run: pytest -q
+      - name: Tag matches package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(python -c "import wpspy; print(wpspy.__version__)")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match wpspy.__version__ $version"
+            exit 1
+          fi
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04 # older glibc, so the binary runs on more Linux distros
+          - os: ubuntu-22.04-arm
+          - os: macos-latest # Apple silicon
+          - os: macos-15-intel
+          - os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install '.[exe]'
+      - run: python packaging/build_exe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wpspy-${{ matrix.os }}
+          path: dist/wpspy-*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            /^## / { if (found) exit; if (index($0, "## " v " ") == 1 || $0 == "## " v) { found=1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ### Downloads
+          Standalone executables, no Python needed. Pick the file for your platform, then on
+          Linux/macOS run `chmod +x wpspy-*` and `./wpspy-... --help`. Check the download
+          against its `.sha256` file. The port scan in `wpspy recon` still needs `nmap`
+          installed separately.
+          EOF
+          cat notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: notes.md
+          files: dist/wpspy-*
+          fail_on_unmatched_files: true

@@ -33,6 +33,9 @@ command line**: see "Migrating from v1" in the README.
   version-disclosure checks, WordPress detection signals, and core version from
   `wp-links-opml.php`.
 - `--proxy`, repeatable `-H`, `-A`, exit codes, and a test suite (pytest + ruff).
+- Standalone executables (PyInstaller) for Linux x86_64/arm64, macOS arm64/Intel and
+  Windows, built and attached to GitHub releases by `.github/workflows/release.yml`
+  when a `v*` tag is pushed. `packaging/build_exe.py` builds the same binary locally.
 
 ### Fixed
 - URLs built with `urljoin` dropped subdirectories (`https://x.com/blog` lost `/blog`),

@@ -16,7 +16,28 @@ A reconnaissance toolkit for WordPress security assessments. One command, four j
 > `wordlist_creation/*` have been replaced by the `wpspy` command. See
 > [Migrating from v1](#migrating-from-v1) and [CHANGELOG.md](CHANGELOG.md).
 
-## Installation
+## Download (no Python needed)
+
+Standalone executables for Linux (x86_64, arm64), macOS (Apple silicon, Intel) and
+Windows are attached to every [GitHub release](https://github.com/uzziellite/wordpress-spy-tools/releases).
+
+```bash
+# Linux / macOS: pick the file for your platform from the release page
+curl -LO https://github.com/uzziellite/wordpress-spy-tools/releases/download/v2.0.0/wpspy-2.0.0-linux-x86_64
+sha256sum -c <(curl -sL https://github.com/uzziellite/wordpress-spy-tools/releases/download/v2.0.0/wpspy-2.0.0-linux-x86_64.sha256)
+chmod +x wpspy-2.0.0-linux-x86_64
+./wpspy-2.0.0-linux-x86_64 --help
+```
+
+- **macOS:** the binaries are not signed. If Gatekeeper blocks one, run
+  `xattr -d com.apple.quarantine wpspy-2.0.0-macos-*` once.
+- **Windows:** run `wpspy-2.0.0-windows-x86_64.exe --help` from PowerShell or cmd.
+  SmartScreen may warn about an unknown publisher.
+- The executables include the bundled wordlists. `--update-bundled` is disabled in them;
+  write fresh lists with `wpspy wordlist ... -o FILE` and pass them with `-w FILE`.
+- The port scan in `wpspy recon` still needs `nmap` installed separately.
+
+## Installation (from source)
 
 Requires Python 3.10+. `nmap` is optional and only needed for the port scan in `wpspy recon`.
 
@@ -184,6 +205,26 @@ pip install -e '.[dev]'
 ruff check src tests
 pytest
 ```
+
+Build a standalone executable for your own OS and CPU (written to `dist/`):
+
+```bash
+pip install -e '.[exe]'
+python packaging/build_exe.py
+```
+
+To publish a release, bump `__version__` in `src/wpspy/__init__.py`, add a
+`## <version>` section to `CHANGELOG.md`, then push a matching tag:
+
+```bash
+git tag v2.0.0 && git push origin v2.0.0
+```
+
+The Release workflow runs the tests and checks that the tag matches the version. It then
+builds the five executables with SHA-256 checksums and publishes them as a GitHub
+release, using that version's CHANGELOG section as the release notes. Running the
+workflow manually ("Run workflow" in the Actions tab) builds the executables as
+downloadable artifacts without publishing a release.
 
 The tests run against a fake WordPress server on localhost, so they need no network
 access. To try the tool against a real WordPress, run one locally:

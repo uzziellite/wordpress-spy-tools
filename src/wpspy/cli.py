@@ -484,6 +484,11 @@ def cmd_wordlist(args: argparse.Namespace) -> int:
     if args.top is not None and args.top <= 0:
         raise SystemExit("--top must be positive")
     if args.update_bundled:
+        if getattr(sys, "frozen", False):
+            raise SystemExit(
+                "--update-bundled is not available in the standalone executable (its lists "
+                "are read-only); write a list with -o FILE and pass it with -w FILE"
+            )
         size = "full" if args.all else "top-1000"
         if args.top is not None and args.top != 1000:
             console.print(

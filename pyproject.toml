@@ -28,6 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+exe = ["pyinstaller>=6.10"]
 
 [project.scripts]
 wpspy = "wpspy.cli:main"
